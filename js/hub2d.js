@@ -96,6 +96,10 @@
 
   const touchOnly = window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
 
+  let usingKeys = false;  // last input was the keyboard (Tab) rather than mouse/touch
+  document.addEventListener("keydown", (e) => { if (e.key === "Tab") usingKeys = true; }, true);
+  document.addEventListener("pointerdown", () => { usingKeys = false; }, true);
+
   // ---------- hotspots ----------
   spots.forEach((b) => {
     const poly = el("polygon", {
@@ -118,7 +122,8 @@
     // so the tag stayed stuck after closing a panel (director bug 2026-12-04) → no hover on touch.
     if (!touchOnly) {
       poly.addEventListener("mouseenter", () => showFocus(b, poly));
-      poly.addEventListener("focus", () => showFocus(b, poly));
+      // keyboard Tab only: closing a panel puts focus back on the spot, which left the tag stuck on PC too
+      poly.addEventListener("focus", () => { if (usingKeys) showFocus(b, poly); });
       poly.addEventListener("mouseleave", clearFocus);
       poly.addEventListener("blur", clearFocus);
     }
