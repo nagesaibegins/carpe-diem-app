@@ -417,7 +417,7 @@ body.hubview .actor:hover .actor-tag .holo-code { display: block; font-size: 9px
 /* rooms have no upright layout yet: upright touch screens get a "turn sideways" cover (hub2d.js adds it) */
 .rotate-cover { display: none; }
 @media (orientation: portrait) {
-  body.interior .rotate-cover {
+  body.interior:not(.has-mobile) .rotate-cover {
     position: fixed; inset: 0; z-index: 100;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
     padding: 24px; text-align: center;
