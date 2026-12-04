@@ -423,3 +423,27 @@ body.calm .rotate-ic { animation: none; }
   .dlg-choice { min-height: 38px; }
   .dlg-close, .panel-close { min-width: 40px; min-height: 40px; }
 }
+
+/* ---------- phone typing bar (typebar.js) ---------- */
+.typebar {
+  position: fixed; left: 0; right: 0; top: 0; z-index: 200;
+  padding: 6px 8px; background: #0b1030f7;
+  border-bottom: 1px solid var(--cyan); box-shadow: 0 4px 18px #000a, 0 0 12px #38e8ff44;
+}
+.typebar[hidden] { display: none; }
+.tb-row { display: flex; gap: 8px; }
+.tb-in {
+  flex: 1; min-width: 0; height: 42px; padding: 0 12px;
+  font: inherit; font-size: 16px; color: var(--text);
+  background: #070a1f; border: 1px solid #38e8ff88; border-radius: 6px; outline: none;
+}
+.tb-ok {
+  width: 48px; height: 42px; font-size: 20px; color: #070a1f; font-weight: 700;
+  background: var(--cyan); border: none; border-radius: 6px;
+}
+.tb-preview { margin-top: 4px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-preview[hidden] { display: none; }
+/* short screens (phone sideways): Valerie's away note hangs below its spot so the top bar doesn't cut it */
+@media (max-height: 500px) {
+  .away-note { transform: translate(-50%, 6px); padding: 6px 10px 8px; font-size: 12px; }
+}

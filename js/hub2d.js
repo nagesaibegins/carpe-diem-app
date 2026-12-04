@@ -94,6 +94,8 @@
     beacon.classList.remove("show");
   }
 
+  const touchOnly = window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+
   // ---------- hotspots ----------
   spots.forEach((b) => {
     const poly = el("polygon", {
@@ -112,10 +114,14 @@
       else if (b.open && V.openStation) V.openStation(b.open); // Finance console tab / holo pad readout
       else V.openBuilding(b);
     };
-    poly.addEventListener("mouseenter", () => showFocus(b, poly));
-    poly.addEventListener("focus", () => showFocus(b, poly));
-    poly.addEventListener("mouseleave", clearFocus);
-    poly.addEventListener("blur", clearFocus);
+    // spotlight + name tag = mouse hover only. On a phone a tap fakes "hover" that never ends,
+    // so the tag stayed stuck after closing a panel (director bug 2026-12-04) → no hover on touch.
+    if (!touchOnly) {
+      poly.addEventListener("mouseenter", () => showFocus(b, poly));
+      poly.addEventListener("focus", () => showFocus(b, poly));
+      poly.addEventListener("mouseleave", clearFocus);
+      poly.addEventListener("blur", clearFocus);
+    }
     poly.addEventListener("click", open);  // one tap / click enters (director 2026-12-04: no tap-to-preview)
     poly.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
@@ -123,7 +129,6 @@
   });
 
   // ---------- phones: landscape only ----------
-  const touchOnly = window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
   const hint = document.querySelector(".hint");
   if (touchOnly && hint) hint.textContent = hint.textContent.replace(/^Hover a (\w+) · click to (\w+)/, "Tap a $1 to $2");
   if (touchOnly) {
