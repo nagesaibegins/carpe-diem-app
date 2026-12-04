@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cyberpunk AI Village</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#070a1f">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="logo">CYBERPUNK <b>AI VILLAGE</b></span>
+    <span class="topbar-right">
+      <span class="hint">Hover a building · click to enter</span>
+      <button class="motion-btn" id="motionBtn" aria-pressed="true">Motion: On</button>
+    </span>
+  </header>
+
+  <main class="hub" id="hub">
+    <div class="cam" id="cam">
+      <div class="stage" id="stage">
+        <img src="assets/hub-concept.webp" alt="Cyberpunk AI Village hub" draggable="false">
+        <div class="fogbox">
+          <div class="fog fog-a"></div>
+          <div class="fog fog-b"></div>
+        </div>
+        <canvas id="fx" aria-hidden="true"></canvas>
+        <svg id="hotspots" viewBox="0 0 1678 937" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="beacon" id="beacon"></div>
+        <div class="tooltip" id="tooltip" hidden></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="panel-backdrop" id="panelBackdrop" hidden>
+    <section class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+      <button class="panel-close" id="panelClose" aria-label="Back to plaza">✕</button>
+      <p class="panel-tag" id="panelTag"></p>
+      <h2 id="panelTitle"></h2>
+      <p id="panelPurpose"></p>
+      <div class="panel-body" id="panelBody"></div>
+      <button class="panel-back" id="panelBack">← Back to plaza</button>
+    </section>
+  </div>
+
+  <!-- Talk to a character (Valerie on the plaza): same dialogue box as inside -->
+  <section class="dialogue" id="dialogue" role="dialog" aria-live="polite" hidden>
+    <div class="dlg-portrait"><img alt=""></div>
+    <div class="dlg-main">
+      <p class="dlg-plate"><span class="dlg-name"></span><span class="dlg-role"></span></p>
+      <p class="dlg-text"></p>
+      <div class="dlg-choices"></div>
+    </div>
+    <button class="dlg-close" aria-label="End conversation">✕</button>
+  </section>
+
+  <!-- Plain scripts (no modules) so the page works by double-clicking index.html -->
+  <script src="js/storage.js"></script>
+  <script src="js/data/buildings.js"></script>
+  <script src="js/data/fx2d.js"></script>
+  <script src="js/panel.js"></script>
+  <script src="js/hub2d.js"></script>
+  <script src="js/fx2d.js"></script>
+  <!-- residents on the plaza (living world) -->
+  <script src="js/data/hub-scene.js"></script>
+  <script src="js/data/characters.js"></script>
+  <script src="js/data/lines-valerie.js"></script>
+  <script src="js/actors2d.js"></script>
+  <script src="js/data/ledger-words.js"></script>
+  <script src="js/ledger.js"></script>
+  <script src="js/led.js"></script>
+  <script src="js/logbox.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/dialogue.js"></script>
+  <script src="js/routine.js"></script>
+  <script src="js/valerie-life.js"></script>
+  <!-- background extras on the plaza -->
+  <script src="js/data/crowd.js"></script>
+  <script src="js/crowd.js"></script>
+  <script src="js/sync.js"></script>
+</body>
+</html>

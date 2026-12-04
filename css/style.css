@@ -1,0 +1,425 @@
+:root {
+  --bg: #070a1f;
+  --panel: #0e1236ee;
+  --text: #e6ecff;
+  --muted: #8f9bd0;
+  --cyan: #38e8ff;
+  --magenta: #c56bff;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", system-ui, sans-serif;
+  overflow: hidden;
+}
+
+/* ---------- top bar ---------- */
+.topbar {
+  position: fixed; inset: 0 0 auto 0; z-index: 5;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 18px;
+  background: linear-gradient(#070a1fdd, #070a1f00);
+  pointer-events: none;
+}
+.logo { letter-spacing: .2em; font-size: 14px; color: var(--cyan); text-shadow: 0 0 8px var(--cyan); }
+.logo b { color: var(--magenta); text-shadow: 0 0 8px var(--magenta); }
+.hint { font-size: 12px; color: var(--muted); }
+
+.topbar-right { display: flex; align-items: center; gap: 14px; }
+.motion-btn {
+  pointer-events: auto;
+  font: inherit; font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--cyan);
+  background: #070a1fb3;
+  border: 1px solid #38e8ff66;
+  padding: 5px 10px; border-radius: 4px; cursor: pointer;
+}
+.motion-btn:hover { border-color: var(--cyan); box-shadow: 0 0 10px #38e8ff66; }
+.motion-btn[aria-pressed="false"] { color: var(--muted); border-color: #ffffff33; }
+
+/* ---------- hub ---------- */
+.hub {
+  height: 100%;
+  display: grid; place-items: center;
+  overflow: hidden;
+}
+/* camera: mouse parallax (JS sets --px/--py) wraps a slow "breathing" drift */
+.cam {
+  transform: translate(var(--px, 0px), var(--py, 0px));
+  transition: transform 1.2s cubic-bezier(.2,.7,.2,1);
+}
+.stage {
+  position: relative;
+  width: min(100vw, calc(100vh * 1678 / 937));
+  aspect-ratio: 1678 / 937;
+  animation: drift 38s ease-in-out infinite;
+}
+@keyframes drift {
+  0%, 100% { transform: scale(1.04) translate(0, 0); }
+  33%      { transform: scale(1.065) translate(-0.7%, -0.5%); }
+  66%      { transform: scale(1.05) translate(0.6%, 0.3%); }
+}
+.stage img, .stage svg, .stage canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  user-select: none;
+}
+.stage canvas { pointer-events: none; }
+
+/* drifting fog banks (clipped to the art) */
+.fogbox { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.fog {
+  position: absolute; inset: -10% -30%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: .22;
+}
+.fog-a {
+  background:
+    radial-gradient(40% 18% at 20% 85%, #6f7cff 0%, transparent 70%),
+    radial-gradient(35% 15% at 70% 95%, #8a6bff 0%, transparent 70%),
+    radial-gradient(30% 12% at 50% 8%, #5d6cff 0%, transparent 70%);
+  animation: fog-move 70s linear infinite alternate;
+}
+.fog-b {
+  background:
+    radial-gradient(30% 14% at 80% 20%, #6b8cff 0%, transparent 70%),
+    radial-gradient(45% 16% at 10% 40%, #7b6bff 0%, transparent 70%);
+  opacity: .16;
+  animation: fog-move 95s linear infinite alternate-reverse;
+}
+@keyframes fog-move {
+  from { transform: translateX(-8%); }
+  to   { transform: translateX(8%); }
+}
+
+/* motion off: freeze everything */
+body.calm .stage, body.calm .fog { animation: none; }
+body.calm .stage { transform: scale(1.04); }
+body.calm .beacon::after { animation: none; }
+
+.hotspot {
+  fill: transparent;
+  cursor: pointer;
+  outline: none;
+}
+
+/* spotlight: dim the city, brighten the hovered building (feathered edges) */
+.dim, .focus, .glow { pointer-events: none; opacity: 0; transition: opacity .35s ease; }
+.dim { fill: #050820; }
+.focus { filter: brightness(1.25) saturate(1.25) contrast(1.05); }
+.glow { fill: var(--c); mix-blend-mode: screen; }
+#hotspots.has-focus .dim { opacity: .62; }
+#hotspots.has-focus .focus { opacity: 1; }
+#hotspots.has-focus .glow { opacity: .14; }
+
+/* hologram name tag */
+.tooltip {
+  position: absolute; z-index: 3;
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 8px 16px 9px;
+  min-width: 170px;
+  text-align: center;
+  color: #fff;
+  background:
+    repeating-linear-gradient(0deg, #ffffff08 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, color-mix(in srgb, var(--c) 28%, #070a1fe6), #070a1fe6);
+  border-top: 2px solid var(--c);
+  border-bottom: 1px solid color-mix(in srgb, var(--c) 50%, transparent);
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%, 0 10px);
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--c) 70%, transparent));
+  pointer-events: none;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, calc(-100% - 34px));
+}
+.tooltip.show { animation: holo-in .28s ease-out forwards; }
+@keyframes holo-in {
+  0%   { opacity: 0; transform: translate(-50%, calc(-100% - 20px)) scaleY(.2); }
+  60%  { opacity: 1; }
+  100% { opacity: 1; transform: translate(-50%, calc(-100% - 34px)) scaleY(1); }
+}
+.holo-code {
+  font: 10px/1 Consolas, "Cascadia Mono", monospace;
+  letter-spacing: .15em; text-transform: uppercase;
+  color: var(--c);
+}
+.tooltip strong {
+  font-size: 16px; letter-spacing: .06em; text-transform: uppercase;
+  text-shadow: 0 0 8px var(--c);
+}
+.tooltip small { color: #c9d2ff; font-size: 11px; }
+/* leader line + beacon dot from the tag down to the building */
+.beacon {
+  position: absolute; z-index: 3;
+  width: 2px; height: 34px;
+  transform: translate(-50%, -100%);
+  background: linear-gradient(var(--c), transparent);
+  pointer-events: none;
+  opacity: 0;
+}
+.beacon::after {
+  content: ""; position: absolute; left: 50%; bottom: -4px;
+  width: 8px; height: 8px; border-radius: 50%;
+  transform: translateX(-50%);
+  background: var(--c);
+  box-shadow: 0 0 10px 3px var(--c);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+.beacon.show { opacity: 1; transition: opacity .3s .1s; }
+@keyframes pulse { 50% { transform: translateX(-50%) scale(.5); opacity: .5; } }
+
+/* ---------- building interiors (e.g. finance.html) ---------- */
+body.interior { background: #000; } /* interior art sits on pure black */
+body.interior .topbar { background: linear-gradient(#000d, #0000); }
+body.interior .stage {
+  width: min(100vw, calc(100vh * 2000 / 1116));
+  aspect-ratio: 2000 / 1116;
+  animation: none; /* keep the room steady so stations are easy to click */
+}
+.topbar-left { display: flex; align-items: center; gap: 14px; }
+.plaza-btn {
+  pointer-events: auto;
+  font-size: 11px; letter-spacing: .12em; text-transform: uppercase; text-decoration: none;
+  color: var(--cyan);
+  background: #070a1fb3;
+  border: 1px solid #38e8ff66;
+  padding: 5px 10px; border-radius: 4px;
+}
+.plaza-btn:hover { border-color: var(--cyan); box-shadow: 0 0 10px #38e8ff66; }
+
+/* ---------- building panel ---------- */
+.panel-backdrop {
+  position: fixed; inset: 0; z-index: 10;
+  display: grid; place-items: center;
+  background: #03051299;
+  backdrop-filter: blur(3px);
+  padding: 16px;
+}
+.panel-backdrop[hidden] { display: none; }
+.panel {
+  position: relative;
+  width: min(560px, 100%);
+  padding: 28px;
+  background: var(--panel);
+  border: 1px solid var(--c, var(--cyan));
+  border-radius: 10px;
+  box-shadow: 0 0 30px color-mix(in srgb, var(--c, var(--cyan)) 50%, transparent);
+}
+.panel h2 { margin: 4px 0 8px; color: var(--c); text-shadow: 0 0 10px var(--c); }
+.panel-tag { margin: 0; font-size: 11px; letter-spacing: .2em; color: var(--muted); text-transform: uppercase; }
+.panel-body {
+  margin: 18px 0;
+  padding: 16px;
+  border: 1px dashed #ffffff33;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.panel-close {
+  position: absolute; top: 10px; right: 12px;
+  background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer;
+}
+.panel-back {
+  background: none; color: var(--c); border: 1px solid var(--c);
+  padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 14px;
+}
+.panel-back:hover { background: color-mix(in srgb, var(--c) 15%, transparent); }
+
+/* ---------- characters (actors2d.js) ---------- */
+/* div = clickable body box, (left, top) = feet; canvas draws sprite + shadow + reflection */
+.actor {
+  position: absolute; z-index: 2;
+  aspect-ratio: .6;
+  transform: translate(-50%, -100%);
+  cursor: grab; outline: none;
+  touch-action: none;
+}
+.actor.carried { cursor: grabbing; }
+body.carrying, body.carrying * { cursor: grabbing !important; }
+body.carrying .actor-tag { opacity: 0; }
+/* canvas is bigger than the body box: headroom for lifting/swinging, room below for the reflection.
+   Feet sit at 40% + 100% of the box height from the canvas top (see actors2d.js FEET_AT). */
+.stage .actor .actor-canvas { position: absolute; inset: auto; left: -30%; top: -40%; width: 160%; height: 190%; pointer-events: none; }
+
+/* short line she says when picked up / dropped */
+.actor-say {
+  position: absolute; left: 50%; bottom: 104%;
+  transform: translate(-50%, 4px);
+  max-width: 260px; width: max-content;
+  padding: 6px 11px; border-radius: 6px;
+  font-size: 13px; line-height: 1.35; color: #fff; text-align: center;
+  background: #0a0b1ce8;
+  border: 1px solid color-mix(in srgb, var(--c) 70%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--c) 45%, transparent);
+  pointer-events: none; opacity: 0;
+  transition: opacity .2s, transform .2s;
+}
+.actor-say.show { opacity: 1; transform: translate(-50%, -6px); }
+.actor-say.show ~ .actor-tag, .actor.carried .actor-tag { opacity: 0 !important; }
+
+/* hover name tag above the character */
+.actor-tag {
+  position: absolute; left: 50%; bottom: 100%;
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 5px 12px 6px; white-space: nowrap;
+  color: #fff;
+  background:
+    repeating-linear-gradient(0deg, #ffffff08 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, color-mix(in srgb, var(--c) 28%, #070a1fe6), #070a1fe6);
+  border-top: 2px solid var(--c);
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%, 0 8px);
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--c) 70%, transparent));
+  pointer-events: none;
+  opacity: 0; transform: translate(-50%, -4px);
+  transition: opacity .2s, transform .2s;
+}
+.actor-tag strong { font-size: 14px; letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 0 8px var(--c); }
+.actor:hover .actor-tag, .actor:focus-visible .actor-tag { opacity: 1; transform: translate(-50%, -10px); }
+body.talking .actor-tag { opacity: 0; }
+
+/* coming and going (valerie-life.js) */
+.actor[hidden] { display: none; }
+.actor.fade-in { animation: actor-in .6s ease both; }
+.actor.fade-out { animation: actor-out .6s ease both; }
+@keyframes actor-in { from { opacity: 0; } }
+@keyframes actor-out { to { opacity: 0; } }
+
+/* hub: she's tiny, so her name tag is always on (small) and the click area is bigger */
+body.hubview .actor::before { content: ""; position: absolute; inset: -60% -120% -20%; }
+body.hubview .actor-tag { opacity: .9; padding: 2px 7px 3px; border-top-width: 1px; transform: translate(-50%, -3px); }
+body.hubview .actor-tag strong { font-size: 10px; }
+body.hubview .actor-tag .holo-code { display: none; }
+body.hubview .actor:hover .actor-tag { opacity: 1; transform: translate(-50%, -6px); }
+body.hubview .actor:hover .actor-tag .holo-code { display: block; font-size: 9px; }
+
+/* "where is she" chip (hub top bar) and the away note (Finance room) */
+.life-chip { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.life-chip i { width: 7px; height: 7px; border-radius: 50%; background: #ff3b4a; box-shadow: 0 0 8px #ff3b4a; }
+.away-note {
+  position: absolute; z-index: 5; transform: translate(-50%, -100%);
+  width: max-content; max-width: 260px; padding: 10px 14px 12px; border-radius: 8px;
+  background: #0a0b1ce8; border: 1px solid #ff3b4a99; box-shadow: 0 0 14px #ff3b4a55;
+  color: #fff; font-size: 13px; line-height: 1.4; text-align: center;
+}
+.away-note[hidden] { display: none; }
+.away-note b { color: #ff7a84; letter-spacing: .06em; text-transform: uppercase; font-size: 11px; display: block; margin-bottom: 3px; }
+.away-note button {
+  margin-top: 8px; font: inherit; font-size: 12px; color: #fff; cursor: pointer;
+  background: #ff3b4a33; border: 1px solid #ff3b4aaa; border-radius: 5px; padding: 5px 12px;
+}
+.away-note button:hover, .away-note button:focus-visible { background: #ff3b4a66; outline: none; }
+
+/* ---------- dialogue box (dialogue.js) ---------- */
+.dialogue {
+  position: fixed; z-index: 12;
+  left: 50%; bottom: 18px; transform: translateX(-50%);
+  width: min(760px, calc(100% - 32px));
+  display: grid; grid-template-columns: 120px 1fr; gap: 16px;
+  padding: 16px 18px;
+  background:
+    repeating-linear-gradient(0deg, #ffffff06 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, color-mix(in srgb, var(--c) 14%, #0a0b1cf2), #07081af5);
+  border: 1px solid color-mix(in srgb, var(--c) 60%, transparent);
+  border-top: 2px solid var(--c);
+  border-radius: 8px;
+  box-shadow: 0 0 28px color-mix(in srgb, var(--c) 35%, transparent);
+  animation: dlg-in .25s ease-out;
+}
+.dialogue[hidden] { display: none; }
+@keyframes dlg-in { from { opacity: 0; transform: translate(-50%, 14px); } }
+.dlg-portrait {
+  width: 120px; height: 120px; border-radius: 6px; overflow: hidden;
+  border: 1px solid var(--c);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--c) 50%, transparent);
+}
+.dlg-portrait img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dlg-main { min-width: 0; }
+.dlg-plate { margin: 0 0 6px; display: flex; gap: 10px; align-items: baseline; }
+.dlg-name { font-size: 16px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--c); text-shadow: 0 0 8px var(--c); }
+.dlg-role { font: 11px/1 Consolas, "Cascadia Mono", monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.dlg-text { margin: 0 0 12px; min-height: 2.8em; font-size: 15px; line-height: 1.45; color: var(--text); }
+.dlg-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.dlg-choice {
+  font: inherit; font-size: 13px;
+  color: #fff; background: color-mix(in srgb, var(--c) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c) 70%, transparent);
+  padding: 7px 12px; border-radius: 5px; cursor: pointer;
+}
+.dlg-choice:hover, .dlg-choice:focus-visible { background: color-mix(in srgb, var(--c) 32%, transparent); outline: none; box-shadow: 0 0 10px color-mix(in srgb, var(--c) 50%, transparent); }
+.dlg-choice.small { font-size: 12px; padding: 5px 10px; }
+.dlg-choice.quiet { background: none; color: var(--muted); border-color: #ffffff33; }
+.dlg-close { position: absolute; top: 8px; right: 10px; background: none; border: none; color: var(--muted); font-size: 16px; cursor: pointer; }
+@media (max-width: 560px) {
+  .dialogue { grid-template-columns: 64px 1fr; gap: 12px; padding: 12px; }
+  .dlg-portrait { width: 64px; height: 64px; }
+}
+
+/* ---------- cloud save (sync.js) ---------- */
+.sync-btn { display: inline-flex; align-items: center; gap: 6px; }
+.sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #6b7399; display: inline-block; flex: none; }
+[data-state="ok"] .sync-dot { background: #3dffa0; box-shadow: 0 0 6px #3dffa0; }
+[data-state="wait"] .sync-dot, [data-state="busy"] .sync-dot, [data-state="offline"] .sync-dot { background: #ffb340; box-shadow: 0 0 6px #ffb340; }
+[data-state="busy"] .sync-dot { animation: syncPulse 1s ease-in-out infinite; }
+[data-state="error"] .sync-dot, [data-state="conflict"] .sync-dot { background: #ff4d6d; box-shadow: 0 0 6px #ff4d6d; }
+@keyframes syncPulse { 50% { opacity: .3; } }
+.sync-backdrop { z-index: 40; }
+.sync-panel { --c: var(--cyan); }
+.sync-body p { font-size: 14px; line-height: 1.45; }
+.sync-field { display: block; margin: 10px 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.sync-field input {
+  display: block; width: 100%; margin-top: 4px; padding: 9px 10px;
+  font: inherit; font-size: 15px; letter-spacing: 0; text-transform: none; color: var(--text);
+  background: #070a1fcc; border: 1px solid #38e8ff55; border-radius: 6px;
+}
+.sync-field input:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 8px #38e8ff55; }
+.sync-note { color: var(--muted); font-size: 12.5px !important; }
+.sync-error { color: #ff7a90; }
+.sync-status { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.sync-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.sync-quiet { --c: var(--muted); }
+
+/* ---------- phones (V1.1 step 5) ---------- */
+/* no long-press menu / text selection when holding Valerie to pick her up */
+.actor, .actor * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.hotspot { -webkit-tap-highlight-color: transparent; }
+
+/* small screens: compact top bar so it doesn't cover the art */
+@media (max-width: 900px) {
+  .topbar { padding: 6px 10px; }
+  .topbar-left, .topbar-right { gap: 8px; }
+  .logo { font-size: 11px; letter-spacing: .14em; white-space: nowrap; }
+  .hint { display: none; }
+  .life-chip { font-size: 11px; white-space: nowrap; }
+  .motion-btn, .plaza-btn { font-size: 10px; padding: 6px 8px; white-space: nowrap; }
+}
+@media (max-width: 600px) {
+  .logo { display: none; }
+  .sync-btn span { display: none; }  /* dot only */
+}
+
+/* phones are landscape only: upright touch screens get a full-screen cover (hub2d.js adds it on touch screens) */
+.rotate-cover { display: none; }
+@media (orientation: portrait) {
+  .rotate-cover {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    padding: 24px; text-align: center;
+    background: radial-gradient(circle at 50% 40%, #121a4a, var(--bg) 70%);
+    color: var(--text);
+  }
+  .rotate-cover strong { font-size: 18px; letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); text-shadow: 0 0 10px var(--cyan); }
+  .rotate-cover small { font-size: 13px; line-height: 1.5; color: var(--muted); }
+  .rotate-ic { font-size: 54px; line-height: 1; color: var(--magenta); text-shadow: 0 0 14px var(--magenta); animation: rotateHint 2.4s ease-in-out infinite; }
+}
+@keyframes rotateHint { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
+body.calm .rotate-ic { animation: none; }
+@media (pointer: coarse) {
+  .motion-btn, .plaza-btn { min-height: 34px; }
+  .dlg-choice { min-height: 38px; }
+  .dlg-close, .panel-close { min-width: 40px; min-height: 40px; }
+}
