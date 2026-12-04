@@ -133,30 +133,38 @@
     });
   });
 
-  // ---------- phones: landscape only ----------
+  // ---------- phones ----------
+  // Director 2026-12-04: portrait is back. No orientation lock: the phone's own rotation decides.
+  // Upright plaza = fills the screen top to bottom, swipe left/right (CSS). Browser tab: first tap goes full screen.
   const hint = document.querySelector(".hint");
   if (touchOnly && hint) hint.textContent = hint.textContent.replace(/^Hover a (\w+) · click to (\w+)/, "Tap a $1 to $2");
   if (touchOnly) {
-    // Android: lock to landscape whatever the phone's rotation setting is.
-    //  - installed app (home screen): manifest "orientation: landscape" locks it for good
-    //  - browser tab: Android only allows the lock in full screen, after a tap → first tap does both
+    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
     const installed = window.matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches;
-    const lock = () => {
-      try { if (screen.orientation && screen.orientation.lock) return screen.orientation.lock("landscape").catch(() => {}); } catch (e) {}
-    };
-    if (installed) lock();
-    else {
-      const goLandscape = () => {
-        if (document.fullscreenElement || !document.documentElement.requestFullscreen) return lock();
-        document.documentElement.requestFullscreen({ navigationUI: "hide" }).then(lock).catch(() => {});
+    if (!installed && document.documentElement.requestFullscreen) {
+      const goFull = () => {
+        document.removeEventListener("pointerdown", goFull, true);
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
       };
-      document.addEventListener("pointerdown", goLandscape, true);
+      document.addEventListener("pointerdown", goFull, true);
     }
-    // until it's locked (first tap in a browser tab): upright screens show a cover saying to tap
+    // rooms: no upright layout yet → upright shows a "turn sideways" cover (CSS: body.interior only)
     const cover = document.createElement("div");
     cover.className = "rotate-cover";
-    cover.innerHTML = '<span class="rotate-ic">⟳</span><strong>Tap to start</strong>' +
-      "<small>The village locks to landscape.</small>";
+    cover.innerHTML = '<span class="rotate-ic">⟳</span><strong>Turn your phone sideways</strong>' +
+      "<small>The upright room view is coming next.</small>" +
+      '<a class="rotate-back" href="index.html">← Back to plaza</a>';
     document.body.appendChild(cover);
   }
+
+  // upright plaza: start the swipe view centred (and re-centre whenever the phone turns upright)
+  const hub = document.getElementById("hub");
+  const upright = window.matchMedia("(orientation: portrait)");
+  function centre() {
+    if (!document.body.classList.contains("is-hub") || !upright.matches) return;
+    hub.scrollLeft = (hub.scrollWidth - hub.clientWidth) / 2;
+  }
+  requestAnimationFrame(centre);
+  window.addEventListener("load", centre);
+  if (upright.addEventListener) upright.addEventListener("change", () => requestAnimationFrame(centre));
 })();
