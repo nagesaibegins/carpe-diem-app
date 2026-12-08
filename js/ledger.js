@@ -1,37 +1,74 @@
 // Finance ledger — the money data every Finance feature reads and writes.
-// Saved through VILLAGE.store (js/storage.js): text data + receipt files.
-// No network, no accounts. Use Export/Import on the dashboard for backups.
+// Since 2026-12-08 the data IS the MONETA workspace (moneta.html, opened from the Finance Building):
+// one record in VILLAGE.store under "aicity.moneta.v1" (synced). This file is a small adapter so
+// Valerie, the room screens, the phone panel and the log box keep the same simple API:
 //
 //   VILLAGE.ledger.parse(text)          → { amount, date, category, note, ... } (live preview)
-//   VILLAGE.ledger.add(parsed)          → saved expense
-//   VILLAGE.ledger.update(id, fields) / remove(id)
+//   VILLAGE.ledger.add(parsed)          → saved expense (a MONETA "Spending" entry)
+//   VILLAGE.ledger.update(id, fields) / remove(id) / get(id) / all() / inMonth(y, m)
 //   VILLAGE.ledger.learn(parsed, cat)   → remember your category correction
-//   VILLAGE.ledger.on(fn)               → called after every change
+//   VILLAGE.ledger.monthlyCap / catCap(cat)   (MONETA Settings limit / monthly category budgets, in RM)
+//   VILLAGE.ledger.bills() / billsDue(fromIso, toIso) → [{ bill, due }] unpaid bill dates
+//   VILLAGE.ledger.on(fn)               → called after every change (here, in MONETA, or from the cloud)
+//   VILLAGE.ledger.notify()             → MONETA calls this after it saves
 //
-// Used by the dashboard (js/dashboard.js) and by Valerie's "Log New" (js/dialogue.js).
+// Amounts: MONETA stores cents (integers); this API speaks RM (numbers with 2 decimals).
 
 window.VILLAGE = window.VILLAGE || {};
 
 (function () {
   const V = window.VILLAGE;
-  const KEY = "aicity.finance.v1";
-  const OTHERS = "Others";
+  const KEY = "aicity.moneta.v1";
+  const OTHERS = "Other";
+  const MAIN = "main"; // the built-in "Wallet" account used while Accounts & income is off
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
-  // ---------- state ----------
-  const blank = () => ({ v: 1, expenses: [], monthlyCap: null, catCaps: {}, learned: {}, catColor: {} });
-  let state = Object.assign(blank(), V.store.getJSON(KEY, {}));
-
-  const listeners = [];
-  // the cloud copy replaced the ledger (another device saved): reload and redraw
-  V.store.onRemote((k) => {
-    if (k !== KEY) return;
-    state = Object.assign(blank(), V.store.getJSON(KEY, {}));
-    listeners.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
-  });
-  function save() {
-    V.store.setJSON(KEY, state);
-    listeners.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
+  // ---------- state (MONETA workspace) ----------
+  function blank() {
+    return {
+      version: 1,
+      accounts: [{ id: MAIN, name: "Wallet", type: "cash", openDate: "2000-01-01", opening: 0, openInvestment: 0, liquid: true, archived: false, system: true }],
+      transactions: [], goals: [], budgets: [], bills: [],
+      settings: { payday: 1, money: false, monthlyCap: 0 },
+      extra: { learned: {}, catColor: {} },
+      updatedAt: null
+    };
   }
+  let raw = null, cache = null;
+  function cur() {
+    const r = V.store.get(KEY);
+    if (r !== raw || !cache) {
+      raw = r;
+      let s = null;
+      try { s = r ? JSON.parse(r) : null; } catch (e) { s = null; }
+      cache = fix(s || blank());
+    }
+    return cache;
+  }
+  // fill in anything an older / foreign copy is missing (never removes data)
+  function fix(s) {
+    const b = blank();
+    ["accounts", "transactions", "goals", "budgets", "bills"].forEach((k) => { if (!Array.isArray(s[k])) s[k] = []; });
+    if (!s.accounts.some((a) => a.id === MAIN)) s.accounts.unshift(b.accounts[0]);
+    s.settings = Object.assign({}, b.settings, s.settings || {});
+    s.extra = Object.assign({ learned: {}, catColor: {} }, s.extra || {});
+    s.version = 1;
+    return s;
+  }
+  const ex = () => cur().extra;
+  const listeners = [];
+  function notify() { listeners.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } }); }
+  function write(s, quiet) {
+    s.updatedAt = new Date().toISOString();
+    raw = JSON.stringify(s); cache = s;
+    V.store.set(KEY, raw);
+    if (!quiet) notify();
+  }
+  const commit = () => write(cur());
+  // the cloud copy replaced the workspace (another device saved): redraw everything
+  V.store.onRemote((k) => { if (k === KEY) notify(); });
+  // another tab saved
+  window.addEventListener("storage", (e) => { if (e.key === KEY) notify(); });
 
   // ---------- dates ----------
   const pad = (n) => String(n).padStart(2, "0");
@@ -148,9 +185,9 @@ window.VILLAGE = window.VILLAGE || {};
     const phrase = low.trim();
     if (!phrase) return { category: OTHERS, source: "none", word: "" };
     // learned: whole note, then any learned word/phrase (longest first)
-    if (state.learned[phrase]) return { category: state.learned[phrase], source: "learned", word: phrase };
-    const learnedHit = Object.keys(state.learned).filter((k) => low.includes(" " + k + " ")).sort((a, b) => b.length - a.length)[0];
-    if (learnedHit) return { category: state.learned[learnedHit], source: "learned", word: learnedHit };
+    if (ex().learned[phrase]) return { category: ex().learned[phrase], source: "learned", word: phrase };
+    const learnedHit = Object.keys(ex().learned).filter((k) => low.includes(" " + k + " ")).sort((a, b) => b.length - a.length)[0];
+    if (learnedHit) return { category: ex().learned[learnedHit], source: "learned", word: learnedHit };
     // built-in list, longest phrase wins
     let best = null;
     const W = V.ledgerWords || {};
@@ -171,69 +208,117 @@ window.VILLAGE = window.VILLAGE || {};
   function learn(parsed, category) {
     if (!parsed || !category) return;
     const phrase = parsed.note.toLowerCase().replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim();
-    if (phrase) state.learned[phrase] = category;
+    if (phrase) ex().learned[phrase] = category;
     const w = words(parsed.note).find((x) => x !== parsed.catWord && !(parsed.catWord || "").split(" ").includes(x));
-    if (w) state.learned[w] = category;
-    if (parsed.catSource === "learned" && parsed.catWord && state.learned[parsed.catWord]) state.learned[parsed.catWord] = category;
-    save();
+    if (w) ex().learned[w] = category;
+    if (parsed.catSource === "learned" && parsed.catWord && ex().learned[parsed.catWord]) ex().learned[parsed.catWord] = category;
+    commit();
   }
 
+
   // ---------- categories + colours ----------
-  // A category gets a colour when it first reaches the dashboard's top 6 (claim),
-  // and keeps it forever after (colour follows the category, never its rank).
-  // The 7 slots are the validated dark categorical palette; a category without a
-  // slot (and "Others") is neutral grey. Names are always shown next to colours.
+  // Each category keeps one colour from the validated dark palette, given the first time it's shown.
+  // Past 7 categories (and "Other") are neutral grey. Names are always shown next to colours.
   const SLOTS = ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#0ca30c", "#9085e9"];
   const GREY = "#7d86ad";
-  function colorOf(cat, claim) {
-    if (cat === OTHERS) return GREY;
-    if (state.catColor[cat] == null || state.catColor[cat] < 0) {
-      if (claim !== "claim") return GREY;
-      const used = Object.values(state.catColor);
+  function colorOf(cat) {
+    if (!cat || cat === OTHERS) return GREY;
+    const cc = ex().catColor;
+    if (cc[cat] == null || cc[cat] < 0) {
+      const used = Object.values(cc);
       const free = SLOTS.findIndex((c, i) => !used.includes(i));
       if (free < 0) return GREY;
-      state.catColor[cat] = free;
-      V.store.setJSON(KEY, state);
+      cc[cat] = free;
+      write(cur(), true);
     }
-    return SLOTS[state.catColor[cat]];
+    return SLOTS[cc[cat]];
   }
+  // the parser's word-list categories (MONETA's names) + any you've used
   function categories() {
-    const set = new Set(state.expenses.map((e) => e.category));
+    const set = new Set(Object.keys(V.ledgerWords || {}));
+    set.add(OTHERS);
+    cur().transactions.forEach((t) => { if (t.type === "expense" && t.category) set.add(t.category); });
     return [...set].sort();
   }
 
-  // ---------- expenses ----------
-  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  // ---------- expenses (MONETA "Spending" entries) ----------
+  const toCents = (rm) => Math.round(Number(rm) * 100);
+  const toExp = (t) => ({
+    id: t.id, date: t.date, amount: t.amount / 100, category: t.category || OTHERS, note: t.note || "",
+    payment: t.payment || "", receipt: t.receipt || null, created: t.seq, billId: t.bill || null, worth: t.worth || ""
+  });
+  const expenses = () => cur().transactions.filter((t) => t.type === "expense");
+  const todayIso = () => iso(new Date());
   function add(p) {
-    if (!p || !p.amount) return null;
-    const e = {
-      id: uid(), date: p.date, amount: p.amount, category: p.category || OTHERS,
-      note: p.note || "", payment: p.payment || "", receipt: p.receipt || null, created: Date.now()
+    if (!p || !(p.amount > 0)) return null;
+    const s = cur();
+    const date = p.date && p.date <= todayIso() ? p.date : todayIso(); // MONETA never records the future
+    const t = {
+      id: uid(), seq: Math.max(0, ...s.transactions.map((x) => x.seq || 0)) + 1, type: "expense", date,
+      amount: toCents(p.amount), account: MAIN, to: "", goal: "", category: p.category || OTHERS, note: p.note || "",
+      bill: "", occurrence: "", payment: p.payment || "", receipt: p.receipt || null
     };
-    state.expenses.push(e);
-    save();
-    return e;
+    s.transactions.push(t);
+    write(s);
+    return toExp(t);
   }
   function update(id, fields) {
-    const e = state.expenses.find((x) => x.id === id);
-    if (!e) return null;
-    Object.assign(e, fields);
-    save();
-    return e;
+    const s = cur(), t = s.transactions.find((x) => x.id === id);
+    if (!t) return null;
+    const f = Object.assign({}, fields);
+    if ("amount" in f) f.amount = toCents(f.amount);
+    if ("date" in f && !(f.date && f.date <= todayIso())) delete f.date;
+    Object.assign(t, f);
+    write(s);
+    return toExp(t);
   }
   function remove(id) {
-    const e = state.expenses.find((x) => x.id === id);
-    state.expenses = state.expenses.filter((x) => x.id !== id);
-    if (e && e.receipt) delReceipt(e.receipt);
-    save();
+    const s = cur(), t = s.transactions.find((x) => x.id === id);
+    s.transactions = s.transactions.filter((x) => x.id !== id);
+    if (t && t.receipt) delReceipt(t.receipt);
+    write(s);
   }
-  const get = (id) => state.expenses.find((x) => x.id === id) || null;
-  const all = () => state.expenses.slice();
-  const inMonth = (y, m) => state.expenses.filter((e) => { const d = fromIso(e.date); return d.getFullYear() === y && d.getMonth() === m; });
+  const get = (id) => { const t = cur().transactions.find((x) => x.id === id); return t ? toExp(t) : null; };
+  const all = () => expenses().map(toExp);
+  const inMonth = (y, m) => all().filter((e) => { const d = fromIso(e.date); return d.getFullYear() === y && d.getMonth() === m; });
 
-  // ---------- caps ----------
-  function setMonthlyCap(v) { state.monthlyCap = v > 0 ? Math.round(v * 100) / 100 : null; save(); }
-  function setCatCap(cat, v) { if (v > 0) state.catCaps[cat] = Math.round(v * 100) / 100; else delete state.catCaps[cat]; save(); }
+  // ---------- bills (read side, for Valerie's reminders) ----------
+  // same dates MONETA uses: occurrence i of a bill, unpaid = no Spending entry for that bill + date
+  function occurrence(b, i) {
+    if (b.frequency === "once") return i === 0 ? b.start : null;
+    if (b.frequency === "weekly") return iso(addDays(fromIso(b.start), i * 7));
+    const d = fromIso(b.start); let y = d.getFullYear(), m = d.getMonth();
+    if (b.frequency === "monthly") m += i; else y += i;
+    return iso(new Date(y, m, Math.min(d.getDate(), new Date(y, m + 1, 0).getDate())));
+  }
+  const billOut = (b) => ({ id: b.id, name: b.name, amount: b.amount / 100, category: b.category, every: b.frequency, done: false });
+  function billsDue(fromS, toS) {
+    const s = cur(), out = [];
+    s.bills.forEach((b) => {
+      for (let i = 0; i < 5000; i++) {
+        const due = occurrence(b, i);
+        if (!due || due > toS || (b.end && due > b.end)) break;
+        if (due >= fromS && !s.transactions.some((t) => t.bill === b.id && t.occurrence === due)) out.push({ bill: billOut(b), due });
+        if (b.frequency === "once") break;
+      }
+    });
+    return out.sort((a, b) => a.due.localeCompare(b.due) || a.bill.name.localeCompare(b.bill.name));
+  }
+  // a bill is "done" when nothing is left to pay (paid one-off, or ended and all paid)
+  const bills = () => cur().bills.map((b) => {
+    const o = billOut(b);
+    const ended = b.frequency === "once" || (b.end && b.end < todayIso());
+    o.done = !!ended && !billsDue("0000-01-01", "9999-12-31").some((x) => x.bill.id === b.id);
+    return o;
+  });
+
+  // ---------- limits ----------
+  // monthly spending limit lives in MONETA Settings; category caps are MONETA's monthly budgets
+  function catCap(cat) {
+    const b = cur().budgets.find((x) => x.category === cat && x.period === "monthly");
+    return b ? b.amount / 100 : null;
+  }
+  function setMonthlyCap(v) { const s = cur(); s.settings.monthlyCap = v > 0 ? toCents(v) : 0; write(s); }
 
   // ---------- receipts (files, via VILLAGE.store) ----------
   // photos are shrunk first (~200 KB, still readable) so the cloud copy stays small; PDFs kept as they are
@@ -268,31 +353,19 @@ window.VILLAGE = window.VILLAGE || {};
   const getReceipt = (id) => V.store.files.get(id);
   const delReceipt = (id) => V.store.files.del(id);
 
-  // ---------- backup ----------
-  function exportJSON() {
-    return JSON.stringify({ app: "AI City Finance", exported: new Date().toISOString(), data: state }, null, 2);
-  }
-  function importJSON(text) {
-    const obj = JSON.parse(text);
-    const data = obj.data || obj;
-    if (!Array.isArray(data.expenses)) throw new Error("Not an AI City Finance backup.");
-    const have = new Set(state.expenses.map((e) => e.id));
-    let added = 0;
-    data.expenses.forEach((e) => { if (!have.has(e.id)) { state.expenses.push(e); added++; } });
-    if (data.monthlyCap) state.monthlyCap = data.monthlyCap;
-    Object.assign(state.catCaps, data.catCaps || {});
-    Object.assign(state.learned, data.learned || {});
-    Object.keys(data.catColor || {}).forEach((c) => { if (state.catColor[c] == null) state.catColor[c] = data.catColor[c]; });
-    save();
-    return added;
-  }
 
   V.ledger = {
-    OTHERS, parse, learn, add, update, remove, get, all, inMonth, categories, colorOf,
-    get monthlyCap() { return state.monthlyCap; }, setMonthlyCap,
-    catCap: (c) => state.catCaps[c] || null, setCatCap,
-    putReceipt, getReceipt, delReceipt, exportJSON, importJSON,
+    KEY, OTHERS, MAIN, parse, learn, add, update, remove, get, all, inMonth, categories, colorOf,
+    get monthlyCap() { const c = cur().settings.monthlyCap; return c > 0 ? c / 100 : null; }, setMonthlyCap, catCap,
+    get moneyOn() { return !!cur().settings.money; },
+    bills, billsDue,
+    putReceipt, getReceipt, delReceipt,
     iso, fromIso, dateLabel: (s) => dateLabel(s, new Date()),
-    on: (fn) => listeners.push(fn)
+    on: (fn) => listeners.push(fn), notify, blank, fix,
+    // money people owe you (MONETA "Owed to you"): open items, in RM
+    owed: () => (ex().owed || []).filter((o) => !o.back).map((o) => ({ ...o, amount: o.amount / 100 })),
+    // Valerie's weekly check-in: which week (Monday's date) she last did it
+    get checkinWeek() { return ex().checkin || ""; },
+    markCheckin(week) { const s = cur(); s.extra.checkin = week; write(s, true); }
   };
 })();

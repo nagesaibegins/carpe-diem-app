@@ -119,7 +119,8 @@
     { label: "Biggest expense?", run: qBiggest },
     { label: "Top category?", run: qTop },
     { label: "vs last month?", run: qVs },
-    { label: "Missing receipts?", run: qReceipts }
+    { label: "Missing receipts?", run: qReceipts },
+    { label: "Bills due?", run: qBills }
   ];
   function ask(text) {
     show(text, QUESTIONS.map((q) => ({ label: q.label, small: true, onPick: q.run }))
@@ -209,6 +210,70 @@
     answer(miss.length ? say("askReceipts", { n: miss.length, amt: V.money(sum(miss)) }) : say("askReceiptsNone"), { tab: "vault" });
   }
 
+  // ---------- bills: greeting reminder + "Bills due?" (same ledger as the console's Bills tab) ----------
+  const dayIso = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return V.ledger.iso(d); };
+  function whenStr(due) {
+    const n = Math.round((V.ledger.fromIso(due) - V.ledger.fromIso(dayIso(0))) / 86400000);
+    if (n < -1) return -n + " days ago";
+    if (n === -1) return "yesterday";
+    if (n === 0) return "today";
+    if (n === 1) return "tomorrow";
+    return "in " + n + " days";
+  }
+  const billVars = (list) => ({ name: list[0].bill.name, amt: V.money(list[0].bill.amount), when: whenStr(list[0].due),
+    n: String(list.length), total: V.money(list.reduce((a, o) => a + o.bill.amount, 0)) });
+  // one extra sentence for the greeting: overdue first, else due within 3 days, else nothing
+  function billReminder() {
+    const L = V.ledger;
+    if (!L || !L.billsDue) return "";
+    const late = L.billsDue("0000-01-01", dayIso(-1)), soon = L.billsDue(dayIso(0), dayIso(3));
+    if (late.length) return fill(V.say("valerie", late.length > 1 ? "billOverdueMany" : "billOverdue"), billVars(late));
+    if (soon.length) return fill(V.say("valerie", soon.length > 1 ? "billSoonMany" : "billSoon"), billVars(soon));
+    return "";
+  }
+  function qBills() {
+    const L = V.ledger;
+    if (!L.bills().some((b) => !b.done)) return answer(say("askBillsEmpty"), { tab: "bills" });
+    const late = L.billsDue("0000-01-01", dayIso(-1)), week = L.billsDue(dayIso(0), dayIso(7));
+    const lines = [];
+    if (late.length) lines.push(fill(V.say("valerie", late.length > 1 ? "billOverdueMany" : "billOverdue"), billVars(late)).replace(/^And |^Also: /, ""));
+    if (week.length) { const v = billVars(week); v.n = week.length + (week.length === 1 ? " bill" : " bills"); lines.push(fill(V.say("valerie", "askBills"), v)); }
+    else if (!late.length) lines.push(V.say("valerie", "askBillsNone"));
+    answer(lines.join(" "), { tab: "bills" });
+  }
+
+  // ---------- weekly check-in: the first time you talk to her each week, she sums up last week ----------
+  function weekMonday(n) { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + n * 7); return V.ledger.iso(d); }
+  function weeklyCheckin() {
+    const L = V.ledger;
+    if (!L || !L.markCheckin) return "";
+    const wk = weekMonday(0);
+    if (L.checkinWeek === wk) return "";
+    const all = L.all();
+    if (!all.length && !L.owed().length) return ""; // nothing to talk about yet
+    L.markCheckin(wk);
+    const from = weekMonday(-1), to = dayIso(-((new Date().getDay() + 6) % 7) - 1);
+    const last = all.filter((e) => e.date >= from && e.date <= to), sum = (a) => a.reduce((n, e) => n + e.amount, 0);
+    const say2 = (k, v) => fill(V.say("valerie", k), v || {});
+    const lines = [say2("weeklyOpen")];
+    if (last.length) { const big = last.slice().sort((a, b) => b.amount - a.amount)[0]; lines.push(say2("weeklySpent", { amt: V.money(sum(last)), big: big.note || big.category, bigAmt: V.money(big.amount) })); }
+    else lines.push(say2("weeklyNone"));
+    // over a limit this month (category budgets, then the monthly limit)
+    const now = new Date(), month = L.inMonth(now.getFullYear(), now.getMonth()), byCat = {};
+    month.forEach((e) => { byCat[e.category] = (byCat[e.category] || 0) + e.amount; });
+    const over = Object.keys(byCat).filter((c) => { const cap = L.catCap(c); return cap != null && byCat[c] > cap; });
+    if (L.monthlyCap != null && sum(month) > L.monthlyCap) over.unshift("your monthly limit");
+    if (over.length) lines.push(say2("weeklyOver", { cats: over.join(", ") }));
+    const bad = last.filter((e) => e.worth === "n");
+    if (bad.length) lines.push(say2("weeklyRegret", { n: String(bad.length), amt: V.money(sum(bad)) }));
+    const week = L.billsDue(dayIso(0), dayIso(7));
+    if (week.length) { const v = billVars(week); v.n = week.length + (week.length === 1 ? " bill" : " bills"); lines.push(say2("askBills", v)); }
+    const owed = L.owed();
+    if (owed.length) lines.push(say2("weeklyOwed", { amt: V.money(sum(owed)) }));
+    if (lines.length === 2 && last.length) lines.push(say2("weeklyGood"));
+    return lines.join(" ");
+  }
+
   function seeReport() {
     const line = V.say(current.id, "reportOpen");
     close();
@@ -260,7 +325,9 @@
     box.hidden = false;
     document.body.classList.add("talking");
     if (V.actors && V.actors[id]) V.actors[id].setTalking(true); // she stops and turns to you
-    menu(V.say(id, greetingPool()));
+    const weekly = id === "valerie" ? weeklyCheckin() : "";
+    const remind = id === "valerie" && !weekly ? billReminder() : "";
+    menu(weekly || (V.say(id, greetingPool()) + (remind ? " " + remind : "")));
   };
 
   box.querySelector(".dlg-close").addEventListener("click", close);

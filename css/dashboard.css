@@ -354,6 +354,105 @@ select.cx-in option { background: #120e36; }
 .tl-more { margin: 10px auto 0; display: flex; }
 .tl-more[hidden] { display: none; }
 
+/* ---------- Timeline calendar view ---------- */
+.tl-filters[hidden], .tl-wrap[hidden], .tl-cal[hidden], .cal-capkey[hidden] { display: none; }
+.tl-cal { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.cal-dwrap tr:not(.editing) td:first-child { display: none; } /* the day header already says the date */
+.cal-dwrap tr:not(.editing) td:nth-child(2) { border-radius: 12px 0 0 12px; }
+.cal-surface { padding: 12px; }
+.cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.cal-week span { text-align: center; font-size: 10.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--g-ink3); padding: 2px 0 8px; }
+.cal-cell {
+  font: inherit; color: var(--g-ink); text-align: left; cursor: pointer;
+  display: flex; flex-direction: column; gap: 4px; min-height: 86px; padding: 8px 9px; border: 0; border-radius: 12px;
+  background: linear-gradient(160deg, rgba(56, 232, 255, calc(var(--heat) * .34)), rgba(197, 107, 255, calc(var(--heat) * .22))), rgba(255, 255, 255, .035);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07), 0 0 calc(var(--heat) * 16px) rgba(56, 232, 255, calc(var(--heat) * .3));
+  transition: transform .15s var(--ease), box-shadow .2s, background .2s;
+}
+.cal-cell:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px rgba(56, 232, 255, .55), 0 0 14px rgba(56, 232, 255, .25); }
+.cal-cell:focus-visible { outline: 2px solid var(--g-cyan); outline-offset: 2px; }
+.cal-cell.is-future { opacity: .45; }
+.cal-cell.is-today { box-shadow: inset 0 0 0 1px rgba(77, 255, 210, .7), 0 0 14px rgba(77, 255, 210, .25); }
+.cal-cell.is-sel { box-shadow: inset 0 0 0 2px var(--g-magenta), 0 0 18px rgba(255, 79, 216, .4); }
+.cal-cell.rowin { animation: rise .4s var(--ease) both; }
+.cal-blank { min-height: 86px; }
+.cal-num { display: flex; align-items: baseline; gap: 6px; font-size: 14px; font-weight: 700; color: var(--g-ink2); }
+.cal-cell.has-spend .cal-num { color: var(--g-cyan); text-shadow: 0 0 8px rgba(56, 232, 255, .5); }
+.cal-num em { font-style: normal; font-size: 9.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--g-mint); }
+.cal-amt { font-size: 13.5px; font-weight: 700; color: #fff; white-space: nowrap; }
+.cal-short { display: none; }
+.cal-overmark { font-style: normal; color: var(--d-warn); margin-right: 3px; font-size: 11px; }
+.cal-meta { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--g-ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: auto; }
+.cal-miss { font-style: normal; color: var(--g-amber); font-size: 9px; }
+.cal-key { margin: 10px 2px 0; font-size: 11.5px; color: var(--g-ink3); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.cal-swatch { width: 26px; height: 9px; border-radius: 4px; margin-right: 4px; background: linear-gradient(90deg, rgba(255, 255, 255, .05), rgba(56, 232, 255, .45), rgba(197, 107, 255, .5)); }
+.cal-key .cal-miss { font-size: 10px; }
+.cal-jump { font: inherit; font-size: 13px; font-weight: 600; color: var(--g-magenta); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; white-space: nowrap; }
+.cal-jump:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cal-dh { align-items: center; }
+.cal-dh h3 { margin: 0; font-size: 15px; letter-spacing: .1em; text-transform: uppercase; color: var(--g-purple); text-shadow: 0 0 10px rgba(197, 107, 255, .5); }
+.cal-dtot { display: flex; align-items: center; gap: 12px; margin-right: auto; margin-left: 8px; }
+.cal-dwrap { padding: 0; overflow-x: auto; }
+/* bills on the calendar */
+.cal-due { font-size: 11px; font-weight: 600; color: var(--g-amber); text-shadow: 0 0 8px rgba(255, 184, 77, .45); white-space: nowrap; }
+.cal-due.late { color: var(--d-crit); text-shadow: 0 0 8px rgba(255, 77, 94, .5); }
+.cal-cell.is-future.has-due { opacity: .85; }
+.cal-cell.has-due:not(.has-spend) { background: rgba(255, 184, 77, .06); box-shadow: inset 0 0 0 1px rgba(255, 184, 77, .3); }
+.cal-cell.has-due.is-sel { box-shadow: inset 0 0 0 2px var(--g-magenta), 0 0 18px rgba(255, 79, 216, .4); }
+.cal-jump.amber { color: var(--g-amber); }
+.cal-sub { margin: 12px 2px 6px; font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--g-ink3); }
+
+/* ---------- Bills tab, Overview card, calendar day ---------- */
+.bl-stats { display: flex; flex-wrap: wrap; gap: 10px; }
+.bl-box { margin-bottom: 14px; }
+.bl-box h3, .ov-bills h3 { margin: 0; }
+.bl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.bl-row {
+  display: grid; grid-template-columns: 130px minmax(0, 1fr) auto auto auto; align-items: center; gap: 12px;
+  padding: 9px 12px; border-radius: 12px; background: rgba(255, 255, 255, .035); box-shadow: inset 3px 0 0 var(--bl-k, transparent);
+}
+.bl-row:hover { background: rgba(56, 232, 255, .07); }
+.bl-when, .bl-name { display: grid; gap: 1px; min-width: 0; }
+.bl-when b { font-size: 12px; letter-spacing: .04em; white-space: nowrap; }
+.bl-when small, .bl-name small { font-size: 11.5px; color: var(--g-ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bl-name b { font-size: 14px; color: var(--g-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bl-amt { font-size: 14px; color: #fff; white-space: nowrap; text-align: right; }
+.bl-acts { display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
+.bl-acts .cx-ic { height: 28px; min-width: 28px; font-size: 13px; }
+.bl-row.st-late { --bl-k: var(--d-crit); background: rgba(255, 77, 94, .08); }
+.bl-row.st-late .bl-when b { color: var(--d-crit); text-shadow: 0 0 8px rgba(255, 77, 94, .5); }
+.bl-row.st-today, .bl-row.st-soon { --bl-k: var(--g-amber); }
+.bl-row.st-today .bl-when b, .bl-row.st-soon .bl-when b { color: var(--g-amber); text-shadow: 0 0 8px rgba(255, 184, 77, .45); }
+.bl-row.st-later .bl-when b { color: var(--g-ink2); }
+.bl-row.st-paid { --bl-k: var(--d-good); grid-template-columns: 130px minmax(0, 1fr) auto auto; }
+.bl-row.st-paid .bl-when b { color: var(--d-good); }
+.ov-bills .bl-row, .cal-day .bl-row { grid-template-columns: 130px minmax(0, 1fr) auto auto; }
+.cx-billform .cx-caprow input:not([type=number]), .cx-billform .cx-caprow select { width: 220px; }
+
+@media (max-width: 700px) {
+  .bl-row, .bl-row.st-paid, .ov-bills .bl-row, .cal-day .bl-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name amt" "when acts"; gap: 4px 10px; }
+  .bl-row .pill { display: none; }
+  .bl-name { grid-area: name; } .bl-amt { grid-area: amt; } .bl-when { grid-area: when; } .bl-acts { grid-area: acts; }
+  .bl-when { display: flex; gap: 8px; align-items: baseline; }
+  .cx-billform .cx-caprow input:not([type=number]), .cx-billform .cx-caprow select { width: 100%; }
+}
+
+@media (max-width: 900px) {
+  .cal-cell, .cal-blank { min-height: 64px; padding: 6px; }
+  .cal-full { display: none; }
+  .cal-short { display: inline; }
+  .cal-meta { font-size: 0; } /* keep only the receipt dot */
+  .cal-meta .cal-miss { font-size: 9px; }
+}
+@media (max-width: 520px) {
+  .cal-week, .cal-grid { gap: 3px; }
+  .cal-cell, .cal-blank { min-height: 52px; padding: 5px 4px; border-radius: 9px; }
+  .cal-num { font-size: 12px; }
+  .cal-num em { display: none; }
+  .cal-amt { font-size: 11px; }
+  .cal-dtot { margin-left: 0; }
+}
+
 /* ---------- VAULT ---------- */
 .vt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 6px; }
 .vt-count { color: var(--g-ink3); font-size: 13px; }
@@ -576,3 +675,9 @@ body.calm .cx-scan, body.calm .wall-scan, body.calm .bub { display: none; }
   .mp-log .lb-cat { width: 120px; }
   .mp-tip { margin: 20px 0 0; text-align: center; font-size: 12px; color: var(--g-ink3); }
 }
+
+/* ---------- MONETA layer (js/moneta-host.js): the finance app, full screen over the room ---------- */
+.mn-host { position: fixed; inset: 0; z-index: 60; background: rgba(5, 4, 22, .55); }
+.mn-host[hidden] { display: none; }
+.mn-frame { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
+body.mn-open { overflow: hidden; }

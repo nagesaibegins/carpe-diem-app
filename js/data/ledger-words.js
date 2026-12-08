@@ -12,23 +12,22 @@ window.VILLAGE.ledgerWords = {
     "tesco", "99 speedmart", "speedmart", "village grocer", "econsave", "nsk", "pasar", "market",
     "rice", "beras", "eggs", "telur", "milk", "susu", "vegetables", "sayur", "fruit", "buah", "chicken", "ayam", "fish", "ikan"
   ],
-  "Dining": [
+  "Food & drinks": [
     "lunch", "dinner", "breakfast", "brunch", "supper", "makan", "food", "meal", "mamak", "nasi", "roti",
     "kopi", "coffee", "starbucks", "zus", "tealive", "boba", "bubble tea", "mcd", "mcdonalds", "kfc",
     "pizza", "sushi", "restaurant", "cafe", "kopitiam", "foodpanda", "grabfood", "snack", "drinks", "teh"
   ],
   "Transport": [
     "grab", "taxi", "uber", "bus", "lrt", "mrt", "ktm", "train", "toll", "parking", "touch n go reload",
-    "tng reload", "flight", "airasia", "ets", "car wash", "service car", "tyre", "tire"
+    "tng reload", "flight", "airasia", "ets", "car wash", "service car", "tyre", "tire", "petrol", "fuel", "minyak", "petronas", "shell", "caltex", "bhp", "petron", "ron95", "ron97", "diesel", "gas station"
   ],
-  "Fuel": ["petrol", "fuel", "minyak", "petronas", "shell", "caltex", "bhp", "petron", "ron95", "ron97", "diesel", "gas station"],
-  "Housing": ["rent", "sewa", "mortgage", "loan house", "house loan", "condo", "apartment", "maintenance fee", "landlord"],
-  "Utilities": ["tnb", "electric", "electricity", "water", "air selangor", "syabas", "indah water", "unifi", "internet", "wifi", "maxis", "celcom", "digi", "umobile", "yes", "phone bill", "postpaid", "prepaid", "reload"],
+  "Rent & housing": ["rent", "sewa", "mortgage", "loan house", "house loan", "condo", "apartment", "maintenance fee", "landlord"],
+  "Bills & utilities": ["tnb", "electric", "electricity", "water", "air selangor", "syabas", "indah water", "unifi", "internet", "wifi", "maxis", "celcom", "digi", "umobile", "yes", "phone bill", "postpaid", "prepaid", "reload"],
   "Subscriptions": ["netflix", "spotify", "youtube premium", "disney", "icloud", "google one", "chatgpt", "claude", "subscription", "membership", "adobe", "astro", "prime"],
-  "Gaming/Entertainment": ["game", "games", "gaming", "steam", "playstation", "psn", "xbox", "nintendo", "switch", "genshin", "topup", "top up", "valorant", "movie", "cinema", "tgv", "gsc", "concert", "karaoke", "bowling"],
+  "Entertainment": ["game", "games", "gaming", "steam", "playstation", "psn", "xbox", "nintendo", "switch", "genshin", "topup", "top up", "valorant", "movie", "cinema", "tgv", "gsc", "concert", "karaoke", "bowling"],
   "Shopping": ["shopee", "lazada", "zalora", "uniqlo", "clothes", "shirt", "shoes", "kasut", "baju", "ikea", "mr diy", "daiso", "gadget", "amazon", "taobao"],
   "Health": ["clinic", "klinik", "doctor", "hospital", "pharmacy", "farmasi", "medicine", "ubat", "watsons", "guardian", "dentist", "vitamins", "gym", "physio"],
-  "Gifts & Family": ["gift", "hadiah", "present", "birthday", "angpau", "ang pow", "duit raya", "parents", "mom", "dad", "family", "donation", "derma", "zakat"]
+  "Gifts": ["gift", "hadiah", "present", "birthday", "angpau", "ang pow", "duit raya", "parents", "mom", "dad", "family", "donation", "derma", "zakat"]
 };
 
 // Payment methods offered after you log (optional, one tap).

@@ -222,6 +222,37 @@ window.VILLAGE.lines.valerie = {
     "Missing receipts this month: {n}. {amt} unaccounted for. Fix it."
   ],
   askReceiptsNone: ["Every receipt this month is filed. …Fine. Well done.", "No missing receipts. Don't let it go to your head."],
+  // ---------- bills (greeting reminder + "Bills due?") ----------
+  billOverdue: [
+    "And {name} was due {when}. {amt}. Pay it before I do something about it.",
+    "Also: {name}, {amt}, was due {when}. I noticed. Obviously."
+  ],
+  billOverdueMany: [
+    "And {n} bills are overdue, {total} in total, starting with {name}. Fix it. Today.",
+    "{n} overdue bills. {total}. I'm not angry, I'm disappointed. …No, I'm angry."
+  ],
+  billSoon: [
+    "Heads up: {name} is due {when}. {amt}. Don't make me remind you twice.",
+    "{name}, {amt}, due {when}. You're welcome."
+  ],
+  billSoonMany: [
+    "{n} bills due in the next few days, {total} total. {name} is first, {when}.",
+    "Bills coming: {n} of them, {total}. Starting {when} with {name}."
+  ],
+  askBills: [
+    "{n} due in the next 7 days, {total} total. Next up: {name}, {when}.",
+    "Next 7 days: {n}, {total}. {name} comes first, {when}."
+  ],
+  askBillsNone: ["Nothing due in the next 7 days. Enjoy it while it lasts.", "No bills this week. Don't spend the difference."],
+  askBillsEmpty: ["You haven't told me about any bills. Add them on MONETA's Bills page and I'll keep track."],
+  // ---------- weekly check-in (first visit each week; dialogue.js weeklyCheckin) ----------
+  weeklyOpen: ["Weekly check-in. Sit down.", "New week. Here's how the last one went.", "Monday numbers, as promised. Well. Whenever you showed up."],
+  weeklySpent: ["Last week you spent {amt}. Biggest: {big}, {bigAmt}.", "{amt} out the door last week. The big one: {big}, {bigAmt}."],
+  weeklyNone: ["You logged nothing last week. Either you were a saint, or you forgot. I know which one I'd bet on."],
+  weeklyOver: ["Over the limit on {cats}. Rein it in.", "{cats}: over budget. I'm watching."],
+  weeklyRegret: ["You gave {n} of those a thumbs down. {amt} you wish you had back.", "{n} spends you regretted, {amt}. Remember that next time."],
+  weeklyOwed: ["And people owe you {amt}. Collect.", "Still owed to you: {amt}. Chase it."],
+  weeklyGood: ["Nothing alarming. Don't get comfortable.", "Clean week. Suspiciously clean."],
   // ---------- living world (valerie-life.js) ----------
   leavePlaza: ["Lunch. Don't touch anything.", "I'm stepping out. The numbers had better be the same when I'm back."],
   leaveAtrium: ["Meeting at the Atrium. Try not to bankrupt yourself while I'm gone."],

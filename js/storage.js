@@ -23,7 +23,7 @@ window.VILLAGE = window.VILLAGE || {};
   const V = window.VILLAGE;
 
   const SYNCED = [
-    "aicity.finance.v1",      // ledger: expenses, caps, learned categories, colours (ledger.js)
+    "aicity.moneta.v1",       // Finance ledger = MONETA workspace (moneta.html + ledger.js adapter)
     "aicity.valerie.called"   // "Call her" away-slot window (routine.js)
   ];
   const DEVICE = [
